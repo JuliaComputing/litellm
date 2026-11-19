@@ -34,6 +34,10 @@ def custom_github_app_hint() -> str | None:
     )
 
 
+def github_copilot_non_interactive() -> bool:
+    return os.getenv("GITHUB_COPILOT_NON_INTERACTIVE", "").strip().lower() in ("1", "true", "yes")
+
+
 class GithubCopilotError(BaseLLMException):
     def __init__(
         self,
