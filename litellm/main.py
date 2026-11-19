@@ -2983,8 +2983,8 @@ def _complete_custom_openai(
     # set API KEY
     api_key = (
         api_key
-        or litellm.api_key  # for deepinfra/perplexity/anyscale/friendliai we check in get_llm_provider and pass in the api key from there
-        or _openai_key_fallback(custom_llm_provider)
+        if custom_llm_provider == "github_copilot"
+        else api_key or litellm.api_key or _openai_key_fallback(custom_llm_provider)
     )
 
     headers = with_canonical_authorization(custom_llm_provider, headers or litellm.headers)
@@ -3001,8 +3001,11 @@ def _complete_custom_openai(
         )
 
         user_session: Final = require_github_copilot_user_session(litellm_params)
+        copilot_api_key: Final = (
+            user_session.token if user_session is not None else api_key if isinstance(api_key, str) else None
+        )
         copilot_headers: Final = get_copilot_default_headers(
-            user_session.token if user_session is not None else Authenticator().get_api_key()
+            copilot_api_key if copilot_api_key and copilot_api_key.strip() else Authenticator().get_api_key()
         )
         is_app_session: Final = user_session is not None and user_session.is_app
         if headers and is_app_session:
