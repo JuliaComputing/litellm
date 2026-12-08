@@ -252,6 +252,15 @@ def invoked_model_id_for_cost(
     )
 
 
+def _without_responses_routing_prefix(model: str | None, custom_llm_provider: str | None) -> str | None:
+    if model is None:
+        return None
+    provider_prefix: Final = f"{custom_llm_provider}/" if custom_llm_provider else ""
+    if provider_prefix and model.startswith(provider_prefix):
+        return provider_prefix + model.removeprefix(provider_prefix).removeprefix("responses/")
+    return model.removeprefix("responses/")
+
+
 def select_model_name_for_cost_calc(
     model: str | None,
     completion_response: object | None,
@@ -293,14 +302,11 @@ def select_model_name_for_cost_calc(
     )
 
     if custom_pricing is True:
+        return_model = _without_responses_routing_prefix(model, custom_llm_provider)
         if router_model_id is not None and router_model_id in litellm.model_cost:
             entry: Final = litellm.model_cost[router_model_id]
             if cost_map_entry_prices_anything(entry):
                 return_model = router_model_id
-            else:
-                return_model = model
-        else:
-            return_model = model
 
     elif priced_base_model is not None or bedrock_pricing_model is not None:
         return_model = (
