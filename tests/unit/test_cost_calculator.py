@@ -12468,3 +12468,53 @@ def test_together_speech_row_priced_per_character_is_not_billed_as_a_chat_size_b
 
     per_character: Final = litellm.model_cost[f"together_ai/{model}"]["input_cost_per_character"]
     assert cost == pytest.approx(litellm.utils.count_characters(text=text) * per_character)
+
+
+@pytest.mark.parametrize("call_type", ["aresponses", "acompletion"])
+def test_responses_routing_prefix_does_not_change_the_price_of_a_deployment_with_partial_custom_pricing(
+    _local_model_cost_map: None, call_type: str
+) -> None:
+    """A Router deployment routed as `<provider>/responses/<model>` whose model_info overrides only the
+    cache-write rate is billed at the backend model's rates, whatever name the call is priced under."""
+    router: Final = litellm.Router(
+        model_list=[
+            {
+                "model_name": "grok",
+                "litellm_params": {"model": "xai/responses/grok-4.7", "api_key": "test"},
+                "model_info": {"cache_creation_input_token_cost": 0},
+            }
+        ]
+    )
+    router_model_id: Final = router.model_list[0]["model_info"]["id"]
+    response: Final = ResponsesAPIResponse(
+        id="resp_1",
+        created_at=0,
+        model="grok-4.7",
+        object="response",
+        status="completed",
+        output=[],
+        parallel_tool_calls=True,
+        tool_choice="auto",
+        tools=[],
+        usage={
+            "input_tokens": 1000,
+            "output_tokens": 100,
+            "total_tokens": 1100,
+            "input_tokens_details": {"cached_tokens": 0},
+            "output_tokens_details": {"reasoning_tokens": 0},
+        },
+    )
+
+    def cost(model: str) -> float:
+        return litellm.completion_cost(
+            completion_response=response,
+            model=model,
+            custom_llm_provider="xai",
+            call_type=call_type,
+            custom_pricing=True,
+            router_model_id=router_model_id,
+        )
+
+    backend_cost: Final = cost("xai/grok-4.7")
+    assert backend_cost > 0
+    assert cost("xai/responses/grok-4.7") == pytest.approx(backend_cost)

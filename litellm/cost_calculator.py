@@ -950,6 +950,16 @@ def has_hidden_params(obj: object) -> bool:
     return hasattr(obj, "_hidden_params")
 
 
+def _without_responses_routing_prefix(model: str | None, custom_llm_provider: str | None) -> str | None:
+    """``model`` without the ``responses/`` routing prefix: the backend model's rates are keyed by the unprefixed name."""
+    if model is None:
+        return None
+    provider_prefix: Final = f"{custom_llm_provider}/" if custom_llm_provider else ""
+    if provider_prefix and model.startswith(provider_prefix):
+        return provider_prefix + model.removeprefix(provider_prefix).removeprefix("responses/")
+    return model.removeprefix("responses/")
+
+
 def _get_provider_for_cost_calc(
     model: str | None,
     custom_llm_provider: str | None = None,
@@ -1171,9 +1181,9 @@ def select_model_name_for_cost_calc(
             if _cost_map_entry_prices_anything(entry):
                 return_model = router_model_id
             else:
-                return_model = model
+                return_model = _without_responses_routing_prefix(model, custom_llm_provider)
         else:
-            return_model = model
+            return_model = _without_responses_routing_prefix(model, custom_llm_provider)
 
     elif priced_base_model is not None or bedrock_pricing_model is not None:
         return_model = priced_base_model if priced_base_model is not None else bedrock_pricing_model
