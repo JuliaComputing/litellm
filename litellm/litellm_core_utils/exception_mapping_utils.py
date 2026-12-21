@@ -474,13 +474,16 @@ def _map_openai_exception(
         exception_provider = "OpenAI" + "Exception"
     else:
         exception_provider = custom_llm_provider[0].upper() + custom_llm_provider[1:] + "Exception"
+    copilot_model_not_supported: Final = custom_llm_provider == "github_copilot" and (
+        "model_not_supported" in error_str or (isinstance(body, Mapping) and body.get("code") == "model_not_supported")
+    )
     copilot_app_hint: Final = _github_copilot_custom_app_hint(custom_llm_provider, request_kwargs)
     message: Final = (
         f"{normalized_message} {copilot_app_hint}"
         if (
             copilot_app_hint is not None
             and getattr(original_exception, "status_code", None) in (400, 401, 403)
-            and "model_not_supported" not in error_str
+            and not copilot_model_not_supported
         )
         else normalized_message
     )
@@ -503,7 +506,7 @@ def _map_openai_exception(
             response=response,
             litellm_debug_info=extra_information,
         )
-    elif custom_llm_provider == "github_copilot" and "model_not_supported" in error_str:
+    elif copilot_model_not_supported:
         from litellm.llms.github_copilot.per_user_auth import (
             github_copilot_account_in_use,
             github_copilot_sign_in_app_hint,

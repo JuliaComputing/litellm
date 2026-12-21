@@ -4018,11 +4018,11 @@ def test_openai_model_not_supported_keeps_the_upstream_message():
 _COPILOT_APP_HINT: Final = "Check that the app's 'Copilot Requests' permission is set to 'Read-only'"
 
 
-def _copilot_error(status_code: int, body: dict[str, str]) -> OpenAIError:
+def _copilot_error(status_code: int, body: dict[str, str], *, message: str | None = None) -> OpenAIError:
     request: Final = httpx.Request("POST", "https://api.githubcopilot.com/chat/completions")
     return OpenAIError(
         status_code=status_code,
-        message=json.dumps({"error": body}),
+        message=json.dumps({"error": body}) if message is None else message,
         request=request,
         response=httpx.Response(status_code, request=request),
         body=body,
@@ -4030,12 +4030,15 @@ def _copilot_error(status_code: int, body: dict[str, str]) -> OpenAIError:
 
 
 @pytest.mark.parametrize(
+    "message", [None, "The requested model is not supported."], ids=["code-in-message", "code-in-body-only"]
+)
+@pytest.mark.parametrize(
     ("client_id", "hint_expected"),
     [(None, False), ("Iv1.b507a08c87ecfe98", False), ("Iv23liCustomApp", True)],
     ids=["default_app", "default_app_set_explicitly", "custom_github_app"],
 )
 def test_github_copilot_model_not_supported_tells_custom_app_users_to_check_copilot_requests(
-    monkeypatch, client_id: str | None, hint_expected: bool
+    monkeypatch, client_id: str | None, hint_expected: bool, message: str | None
 ):
     if client_id is None:
         monkeypatch.delenv("GITHUB_COPILOT_CLIENT_ID", raising=False)
@@ -4045,7 +4048,7 @@ def test_github_copilot_model_not_supported_tells_custom_app_users_to_check_copi
         exception_type(
             model="claude-sonnet-4.5",
             original_exception=_copilot_error(
-                400, {"message": "The requested model is not supported.", "code": "model_not_supported"}
+                400, {"message": "The requested model is not supported.", "code": "model_not_supported"}, message=message
             ),
             custom_llm_provider="github_copilot",
             completion_kwargs={},
