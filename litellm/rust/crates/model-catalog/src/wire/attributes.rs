@@ -52,19 +52,39 @@ attributes! {
     alias_of: String,
     /// Other names this entry is served under.
     aliases: Vec<String>,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    anthropic_chat_model_config: BTreeMap<String, Value>,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    anthropic_provider_config: BTreeMap<String, Value>,
     audio_transcription_config: String,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    background_completion_window_discount_multiplier_2h: f64,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    background_completion_window_discount_multiplier_8h: f64,
     bedrock_converse_reasoning_signer: String,
     bedrock_converse_supports_strict_tools: bool,
     bedrock_invoke_takes_openai_chat_body: bool,
     /// Highest reasoning effort the Bedrock output_config accepts for this model.
     bedrock_output_config_effort_ceiling: EffortLevel,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    bedrock_provider_config: BTreeMap<String, Value>,
     comment: String,
     /// Reasoning effort the provider applies when the request omits reasoning_effort. Gates whether a non-default temperature or the top_p/logprobs sampling params are accepted, which hold only when the effort resolves to 'none'.
     default_reasoning_effort: EffortLevel,
     /// Date the provider deprecates the model, YYYY-MM-DD.
     deprecation_date: IsoDate,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    elevenlabs_supports_realtime_dialogue: bool,
     gemini_audio_only_live: bool,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    gemini_chat_model_config: BTreeMap<String, Value>,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    gemini_max_image_size: String,
     gemini_native_audio: bool,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    gemini_provider_config: BTreeMap<String, Value>,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    gemini_realtime_model_config: BTreeMap<String, Value>,
     gemini_requires_thought_signature: bool,
     gemini_supports_function_call_id: bool,
     gemini_supports_integer_enums: bool,
@@ -91,6 +111,10 @@ attributes! {
     min_billed_input_tokens: u64 as Count,
     /// Primary API surface / task type of the model.
     mode: Mode,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    openai_chat_model_config: BTreeMap<String, Value>,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    openai_provider_config: BTreeMap<String, Value>,
     /// Databricks units, not USD.
     output_dbu_cost_per_token: Dbu,
     /// Embedding dimension for embedding models.
@@ -150,6 +174,8 @@ attributes! {
     use_openai_responses_path: bool,
     uses_embed_content: bool,
     vertex_ai_audio_api: VertexAiAudioApi,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    vertex_ai_provider_config: BTreeMap<String, Value>,
     /// Whether web search is billed per query or per prompt.
     web_search_billing_unit: WebSearchBillingUnit,
     /// USD cost per call of the GA web_search tool, keyed by search context size, where it differs from search_context_cost_per_query.
@@ -374,6 +400,12 @@ mod tests {
     #[case::web_search_tool_cost_per_query_unknown_size("web_search_tool_cost_per_query", json!({"search_context_size_huge": 0.01}), false)]
     #[case::reasoning_signer("bedrock_converse_reasoning_signer", json!("oai"), true)]
     #[case::reasoning_signer_not_a_name("bedrock_converse_reasoning_signer", json!(["oai"]), false)]
+    #[case::newer_model_config("anthropic_chat_model_config", json!({"supports_adaptive_thinking": true, "thinking_on_by_default": null}), true)]
+    #[case::newer_model_config_not_an_object("anthropic_chat_model_config", json!(true), false)]
+    #[case::newer_provider_config("bedrock_provider_config", json!({"supports_tool_cache_point": false}), true)]
+    #[case::newer_provider_config_not_an_object("bedrock_provider_config", json!([]), false)]
+    #[case::completion_window_discount("background_completion_window_discount_multiplier_2h", json!(0.7), true)]
+    #[case::completion_window_discount_not_a_number("background_completion_window_discount_multiplier_2h", json!("half"), false)]
     #[case::invoke_chat_body("bedrock_invoke_takes_openai_chat_body", json!(true), true)]
     #[case::invoke_chat_body_not_a_flag("bedrock_invoke_takes_openai_chat_body", json!("yes"), false)]
     #[case::gemini_thinking_level("gemini_uses_thinking_level", json!(false), true)]
