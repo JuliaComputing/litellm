@@ -61,6 +61,8 @@ attributes! {
     background_completion_window_discount_multiplier_2h: f64,
     /// Read by newer LiteLLM versions; accepted here but not applied.
     background_completion_window_discount_multiplier_8h: f64,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    bedrock_converse_min_max_tokens: u64 as NumericCount,
     bedrock_converse_reasoning_signer: String,
     bedrock_converse_supports_strict_tools: bool,
     bedrock_invoke_takes_openai_chat_body: bool,
@@ -68,6 +70,8 @@ attributes! {
     bedrock_output_config_effort_ceiling: EffortLevel,
     /// Read by newer LiteLLM versions; accepted here but not applied.
     bedrock_provider_config: BTreeMap<String, Value>,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    bedrock_supports_native_structured_output_by_default_v2: bool,
     comment: String,
     /// Reasoning effort the provider applies when the request omits reasoning_effort. Gates whether a non-default temperature or the top_p/logprobs sampling params are accepted, which hold only when the effort resolves to 'none'.
     default_reasoning_effort: EffortLevel,
@@ -88,6 +92,8 @@ attributes! {
     gemini_requires_thought_signature: bool,
     gemini_supports_function_call_id: bool,
     gemini_supports_integer_enums: bool,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    gemini_supports_media_resolution: bool,
     gemini_supports_penalty_parameters: bool,
     gemini_supports_response_json_schema: bool,
     gemini_uses_thinking_level: bool,
@@ -115,6 +121,8 @@ attributes! {
     openai_chat_model_config: BTreeMap<String, Value>,
     /// Read by newer LiteLLM versions; accepted here but not applied.
     openai_provider_config: BTreeMap<String, Value>,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    opencode_supports_thinking_content_parts: bool,
     /// Databricks units, not USD.
     output_dbu_cost_per_token: Dbu,
     /// Embedding dimension for embedding models.
@@ -167,8 +175,12 @@ attributes! {
     /// The request fields this host reads to turn thinking on or off.
     token_count_thinking_switches: Vec<TokenCountThinkingSwitch>,
     token_count_tokenizer: TokenCountTokenizer,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    token_count_tool_call_framing: u64 as NumericCount,
     token_count_tool_framing: u64 as NumericCount,
     token_count_tool_template: TokenCountToolTemplate,
+    /// Read by newer LiteLLM versions; accepted here but not applied.
+    token_count_user_turn_framing: u64 as NumericCount,
     /// Provider default tokens-per-minute limit.
     tpm: u64 as Count,
     use_openai_responses_path: bool,
@@ -406,6 +418,18 @@ mod tests {
     #[case::newer_provider_config_not_an_object("bedrock_provider_config", json!([]), false)]
     #[case::completion_window_discount("background_completion_window_discount_multiplier_2h", json!(0.7), true)]
     #[case::completion_window_discount_not_a_number("background_completion_window_discount_multiplier_2h", json!("half"), false)]
+    #[case::bedrock_min_max_tokens("bedrock_converse_min_max_tokens", json!(16), true)]
+    #[case::bedrock_min_max_tokens_not_a_count("bedrock_converse_min_max_tokens", json!(true), false)]
+    #[case::bedrock_structured_output_v2("bedrock_supports_native_structured_output_by_default_v2", json!(true), true)]
+    #[case::bedrock_structured_output_v2_not_a_flag("bedrock_supports_native_structured_output_by_default_v2", json!("yes"), false)]
+    #[case::gemini_media_resolution("gemini_supports_media_resolution", json!(true), true)]
+    #[case::gemini_media_resolution_not_a_flag("gemini_supports_media_resolution", json!("yes"), false)]
+    #[case::opencode_thinking_parts("opencode_supports_thinking_content_parts", json!(true), true)]
+    #[case::opencode_thinking_parts_not_a_flag("opencode_supports_thinking_content_parts", json!("yes"), false)]
+    #[case::tool_call_framing("token_count_tool_call_framing", json!(22), true)]
+    #[case::tool_call_framing_written_as_text("token_count_tool_call_framing", json!("22"), false)]
+    #[case::user_turn_framing("token_count_user_turn_framing", json!(3), true)]
+    #[case::user_turn_framing_written_as_text("token_count_user_turn_framing", json!("3"), false)]
     #[case::invoke_chat_body("bedrock_invoke_takes_openai_chat_body", json!(true), true)]
     #[case::invoke_chat_body_not_a_flag("bedrock_invoke_takes_openai_chat_body", json!("yes"), false)]
     #[case::gemini_thinking_level("gemini_uses_thinking_level", json!(false), true)]
