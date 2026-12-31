@@ -126,6 +126,8 @@ fn meter(base: &str) -> Option<Meter> {
         }
         "ocr_cost_per_credit" => Some(Meter::Feature(Feature::OcrCredit)),
         "ocr_cost_per_page" => Some(Meter::Feature(Feature::OcrPage)),
+        "ocr_add_on_cost_per_page" => Some(Meter::Feature(Feature::OcrAddOnPage)),
+        "ocr_query_fields_cost_per_page" => Some(Meter::Feature(Feature::OcrQueryFieldsPage)),
         "browser_open_cost_per_request" => Some(Meter::Feature(Feature::BrowserOpen)),
         "cost_per_additional_result" => Some(Meter::Feature(Feature::AdditionalResult)),
         _ => None,
@@ -287,6 +289,14 @@ mod tests {
             None
         )
     )]
+    #[case::lowercase_image_label(
+        "output_cost_per_image_1.5k",
+        key(
+            Meter::Output(OutputUnit::Image(ImageSize::new("1.5k"))),
+            Band::Base,
+            None
+        )
+    )]
     #[case::billable_unit(
         "output_cost_per_billable_unit",
         key(Meter::Output(OutputUnit::BillableUnit), Band::Base, None)
@@ -327,6 +337,14 @@ mod tests {
     #[case::additional_result(
         "cost_per_additional_result",
         key(Meter::Feature(Feature::AdditionalResult), Band::Base, None)
+    )]
+    #[case::ocr_add_on(
+        "ocr_add_on_cost_per_page",
+        key(Meter::Feature(Feature::OcrAddOnPage), Band::Base, None)
+    )]
+    #[case::ocr_query_fields(
+        "ocr_query_fields_cost_per_page",
+        key(Meter::Feature(Feature::OcrQueryFieldsPage), Band::Base, None)
     )]
     fn parses_every_key_shape(#[case] text: &str, #[case] expected: FlatKey) {
         assert_eq!(FlatKey::parse(text), Some(expected));
